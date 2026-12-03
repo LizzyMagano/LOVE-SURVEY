@@ -335,20 +335,6 @@
       });
     }
 
-    function addDeleteProtection() {
-      document.querySelectorAll('.memory:not(.uploaded-memory)').forEach(mem => {
-        const old = mem.querySelector('.delete-btn');
-        if (old) old.remove();
-        const btn = document.createElement('button');
-        btn.className = 'delete-btn';
-        btn.innerHTML = '🔒';
-        btn.style.background = '#aaa';
-        btn.title = 'Original memories are forever';
-        btn.onclick = (e) => { e.stopPropagation(); showToast("✨ Original memories are forever! ✨"); };
-        mem.appendChild(btn);
-      });
-    }
-
     // ========================  EVENTS  ========================
     function initEvents() {
       addPicturesBtn.addEventListener('click', () => multiFileInput.click());
