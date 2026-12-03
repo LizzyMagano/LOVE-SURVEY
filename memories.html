@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Our Memories 💕</title>
+  <title>Our Memories 💕 - Supabase Multi‑Upload</title>
   <style>
+    * { box-sizing: border-box; }
     body {
       font-family: 'Arial', sans-serif;
       background: #fff0f5;
@@ -12,12 +13,13 @@
       margin: 0;
       padding: 20px;
     }
-    h1 { color: #d63384; margin-bottom: 20px; }
+    h1 { color: #d63384; margin-bottom: 10px; }
+    .sub { margin-bottom: 20px; color: #7a4b5c; }
     .gallery {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: 20px;
-      margin-top: 20px;
+      margin-top: 25px;
     }
     .memory {
       background: #ffe6f0;
@@ -27,91 +29,125 @@
       transition: transform 0.3s ease;
       position: relative;
       cursor: pointer;
+      overflow: hidden;
     }
-    .memory:hover { transform: scale(1.05); }
+    .memory:hover { transform: scale(1.02); }
     .memory img {
       width: 100%;
       border-radius: 15px;
-      height: 200px;
+      height: 180px;
       object-fit: cover;
       cursor: pointer;
+      display: block;
+      background: #f0d0dc;
     }
     .memory p {
-      margin-top: 10px;
-      font-size: 16px;
+      margin: 10px 0 5px;
+      font-size: 15px;
       color: #444;
+      word-break: break-word;
+      line-height: 1.3;
+      min-height: 2.6em;
     }
     .delete-btn {
       position: absolute;
       top: 10px;
       right: 10px;
-      background: rgba(214, 51, 132, 0.8);
+      background: rgba(214, 51, 132, 0.85);
       color: white;
       border: none;
       border-radius: 50%;
       width: 30px;
       height: 30px;
       cursor: pointer;
-      font-size: 16px;
-      display: none;
+      font-size: 18px;
+      display: flex;
       align-items: center;
       justify-content: center;
       transition: 0.2s;
       z-index: 10;
-    }
-    .memory:hover .delete-btn {
-      display: flex;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
     }
     .delete-btn:hover {
-      background: #d63384;
+      background: #b82d6a;
       transform: scale(1.1);
     }
-    a {
+    .upload-section {
+      margin: 20px auto;
+      padding: 20px 25px;
+      background: #ffe6f0;
+      border-radius: 30px;
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      box-shadow: 0 5px 15px rgba(214, 51, 132, 0.15);
+    }
+    .upload-section input[type="text"] {
+      padding: 10px 15px;
+      border-radius: 30px;
+      border: 2px solid #f8c8d8;
+      outline: none;
+      font-size: 15px;
+      width: 220px;
+      max-width: 70vw;
+    }
+    .upload-section input[type="text"]:focus {
+      border-color: #d63384;
+    }
+    .btn-primary {
+      background: #d63384;
+      color: white;
+      border: none;
+      border-radius: 30px;
+      padding: 10px 28px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(214, 51, 132, 0.4);
+    }
+    .btn-primary:hover {
+      background: #b82d6a;
+      transform: scale(1.02);
+    }
+    .btn-primary:disabled {
+      opacity: 0.6;
+      transform: none;
+      cursor: not-allowed;
+    }
+    a.back-link {
       text-decoration: none;
       color: white;
       background: #d63384;
-      padding: 10px 20px;
-      border-radius: 10px;
+      padding: 10px 24px;
+      border-radius: 30px;
       display: inline-block;
       margin-top: 30px;
+      font-weight: bold;
+      transition: 0.2s;
     }
-    a:hover { background: #b82d6a; }
-    .upload-section {
-      margin: 20px auto;
-      padding: 20px;
-      background: #ffe6f0;
-      border-radius: 20px;
-      display: inline-block;
-    }
-    input, button {
-      margin: 5px;
-      padding: 8px 15px;
-      border-radius: 10px;
-      border: 1px solid #d63384;
-    }
-    button {
-      background: #d63384;
-      color: white;
-      cursor: pointer;
-      border: none;
-    }
-    button:hover {
-      background: #b82d6a;
-    }
+    a.back-link:hover { background: #b82d6a; }
     .toast {
       position: fixed;
-      bottom: 20px;
+      bottom: 25px;
       left: 50%;
       transform: translateX(-50%);
       background: #d63384;
       color: white;
-      padding: 10px 20px;
-      border-radius: 10px;
+      padding: 12px 28px;
+      border-radius: 40px;
       display: none;
-      z-index: 1000;
+      z-index: 3000;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+      font-size: 16px;
+      max-width: 85%;
     }
-    
-    /* Lightbox styles for full-size image view */
+    /* Lightbox */
     .lightbox {
       display: none;
       position: fixed;
@@ -126,39 +162,36 @@
       align-items: center;
       flex-direction: column;
     }
-    .lightbox.active {
-      display: flex;
-    }
+    .lightbox.active { display: flex; }
     .lightbox img {
       max-width: 90%;
       max-height: 85%;
       object-fit: contain;
       border-radius: 10px;
-      box-shadow: 0 0 30px rgba(0,0,0,0.5);
+      box-shadow: 0 0 40px rgba(0,0,0,0.7);
     }
     .lightbox-caption {
       color: white;
       margin-top: 20px;
       font-size: 18px;
       text-align: center;
-      padding: 10px;
-      background: rgba(0,0,0,0.7);
-      border-radius: 10px;
+      padding: 10px 20px;
+      background: rgba(0,0,0,0.75);
+      border-radius: 30px;
       max-width: 80%;
     }
     .close-lightbox {
       position: absolute;
       top: 20px;
-      right: 30px;
+      right: 35px;
       color: white;
-      font-size: 40px;
+      font-size: 45px;
       font-weight: bold;
       cursor: pointer;
       transition: 0.3s;
+      line-height: 1;
     }
-    .close-lightbox:hover {
-      color: #d63384;
-    }
+    .close-lightbox:hover { color: #d63384; }
     .lightbox-nav {
       position: absolute;
       top: 50%;
@@ -172,39 +205,55 @@
       padding: 20px 15px;
       border-radius: 10px;
     }
-    .lightbox-nav:hover {
-      background: rgba(214, 51, 132, 0.7);
-    }
-    .prev {
-      left: 20px;
-    }
-    .next {
-      right: 20px;
-    }
+    .lightbox-nav:hover { background: rgba(214, 51, 132, 0.7); }
+    .prev { left: 20px; }
+    .next { right: 20px; }
     @media (max-width: 600px) {
-      .lightbox-nav {
-        font-size: 30px;
-        padding: 10px 12px;
-      }
-      .lightbox-caption {
-        font-size: 14px;
-      }
+      .lightbox-nav { font-size: 30px; padding: 10px 12px; }
+      .lightbox-caption { font-size: 14px; }
+      .upload-section { flex-direction: column; width: 100%; }
+      .upload-section input[type="text"] { width: 100%; }
+      .btn-primary { width: 100%; justify-content: center; }
     }
+    .badge {
+      font-size: 12px;
+      color: #d63384;
+      background: #ffe0ee;
+      padding: 2px 10px;
+      border-radius: 30px;
+      display: inline-block;
+      margin-left: 8px;
+      font-weight: normal;
+    }
+    .spinner {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border: 3px solid rgba(255,255,255,0.3);
+      border-radius: 50%;
+      border-top-color: #fff;
+      animation: spin 0.8s linear infinite;
+      margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
   <h1>💌 Our Beautiful Memories 💌</h1>
-  <p>Here are some of our sweetest moments together 💑✨</p>
+  <p class="sub">Click “Add Pictures” to select multiple images and upload them to Supabase ☁️💕</p>
 
-  <!-- Upload new memory -->
+  <!-- Multi‑upload section (Supabase ready) -->
   <div class="upload-section">
-    <input type="file" id="uploadPic" accept="image/*" />
-    <input type="text" id="caption" placeholder="Add a caption 💖" />
-    <button onclick="uploadMemory()">Upload 📸</button>
+    <input type="text" id="caption" placeholder="Add a caption (optional) 💖" />
+    <button class="btn-primary" id="addPicturesBtn">
+      ➕ Add Pictures
+    </button>
+    <!-- Hidden file input for multiple selection -->
+    <input type="file" id="multiFileInput" accept="image/*" multiple style="display: none;" />
   </div>
 
   <div class="gallery" id="gallery">
-    <!-- Your original hardcoded memories stay exactly as they were -->
+    <!-- Original hardcoded memories -->
     <div class="memory" data-id="original1" data-img-src="butt.jpg" data-caption="AWW💕">
       <img src="butt.jpg" alt="memory">
       <p>AWW💕</p>
@@ -239,10 +288,10 @@
     </div>
   </div>
 
-  <a href="index.html">⬅ Back Home</a>
+  <a href="index.html" class="back-link">⬅ Back Home</a>
   <div id="toast" class="toast"></div>
 
-  <!-- Lightbox for full-size images -->
+  <!-- Lightbox -->
   <div id="lightbox" class="lightbox" onclick="closeLightbox()">
     <span class="close-lightbox" onclick="closeLightbox()">&times;</span>
     <div class="lightbox-nav prev" onclick="event.stopPropagation(); navigateLightbox(-1)">&#10094;</div>
@@ -252,19 +301,58 @@
   </div>
 
   <script>
-    // Your original pictures are preserved above!
-    // This script adds upload functionality and click-to-view full images
-    
-    let uploadedMemories = [];
-    let allMemories = []; // Store all memories (originals + uploads) for navigation
+    // ========================  SUPABASE CONFIGURATION (YOUR CREDENTIALS)  ========================
+    const supabaseUrl = "https://wmebpsheblrkuvygguae.supabase.co";
+    const supabaseKey = "sb_publishable_rUkBj0Th3x6ZXGbPkLGsHQ_f5WG3jB_";
+    const STORAGE_BUCKET = 'memories'; // Make sure this bucket exists and is public!
 
-    // Build all memories array from DOM
+    // Lazy-load Supabase client from CDN
+    async function getSupabaseClient() {
+      if (window._supabaseClient) return window._supabaseClient;
+      if (!window.supabase) {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+          script.onload = resolve;
+          script.onerror = reject;
+          document.head.appendChild(script);
+        });
+      }
+      window._supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
+      return window._supabaseClient;
+    }
+
+    // ========================  STATE & DOM REFS  ========================
+    let uploadedMemories = [];          // array of {id, url, caption, storagePath}
+    let allMemories = [];               // combined (originals + uploads) for lightbox
+    let currentImageIndex = 0;
+
+    const gallery = document.getElementById('gallery');
+    const toastEl = document.getElementById('toast');
+    const multiFileInput = document.getElementById('multiFileInput');
+    const addPicturesBtn = document.getElementById('addPicturesBtn');
+    const captionInput = document.getElementById('caption');
+
+    // ========================  TOAST  ========================
+    function showToast(message, duration = 2500) {
+      toastEl.textContent = message;
+      toastEl.style.display = 'block';
+      setTimeout(() => { toastEl.style.display = 'none'; }, duration);
+    }
+
+    // ========================  ESCAPE HTML  ========================
+    function escapeHtml(text) {
+      if (!text) return '';
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // ========================  BUILD ALL MEMORIES ARRAY (for lightbox)  ========================
     function buildAllMemoriesArray() {
       allMemories = [];
-      
-      // Add original memories
-      const originalMemories = document.querySelectorAll('#gallery .memory:not(.uploaded-memory)');
-      originalMemories.forEach(mem => {
+      // Original memories (not uploaded)
+      document.querySelectorAll('#gallery .memory:not(.uploaded-memory)').forEach(mem => {
         const img = mem.querySelector('img');
         const caption = mem.querySelector('p').innerText;
         allMemories.push({
@@ -274,8 +362,7 @@
           isOriginal: true
         });
       });
-      
-      // Add uploaded memories
+      // Uploaded memories
       uploadedMemories.forEach(mem => {
         allMemories.push({
           id: mem.id,
@@ -286,31 +373,13 @@
       });
     }
 
-    // Load saved uploads from localStorage
-    function loadUploadedMemories() {
-      const saved = localStorage.getItem('uploadedMemories');
-      if (saved) {
-        uploadedMemories = JSON.parse(saved);
-        displayUploadedMemories();
-      }
-      buildAllMemoriesArray();
-    }
-
-    // Save uploaded memories to localStorage
-    function saveUploadedMemories() {
-      localStorage.setItem('uploadedMemories', JSON.stringify(uploadedMemories));
-      buildAllMemoriesArray();
-    }
-
-    // Display only uploaded memories (appended after originals)
+    // ========================  DISPLAY UPLOADED MEMORIES (from state)  ========================
     function displayUploadedMemories() {
-      const gallery = document.getElementById('gallery');
-      // Remove any existing uploaded memories (keep originals)
-      const existingUploads = gallery.querySelectorAll('.uploaded-memory');
-      existingUploads.forEach(el => el.remove());
-      
-      // Add uploaded memories
-      uploadedMemories.forEach((mem, index) => {
+      // Remove existing uploaded items
+      document.querySelectorAll('.uploaded-memory').forEach(el => el.remove());
+
+      // Add fresh ones
+      uploadedMemories.forEach(mem => {
         const memoryDiv = document.createElement('div');
         memoryDiv.className = 'memory uploaded-memory';
         memoryDiv.setAttribute('data-upload-id', mem.id);
@@ -318,111 +387,146 @@
         memoryDiv.setAttribute('data-caption', mem.caption);
         memoryDiv.innerHTML = `
           <img src="${mem.url}" alt="uploaded memory">
-          <p>${escapeHtml(mem.caption)} — Shosho 💕</p>
+          <p>${escapeHtml(mem.caption)} <span class="badge">☁️</span></p>
           <button class="delete-btn" onclick="event.stopPropagation(); deleteUploadedMemory('${mem.id}')">×</button>
         `;
         gallery.appendChild(memoryDiv);
       });
-      
-      // Re-attach click handlers to new images
+
       attachImageClickHandlers();
       buildAllMemoriesArray();
     }
 
-    // Escape HTML to prevent XSS
-    function escapeHtml(text) {
-      if (!text) return '';
-      const div = document.createElement('div');
-      div.textContent = text;
-      return div.innerHTML;
-    }
-
-    // Delete uploaded memory
-    window.deleteUploadedMemory = function(id) {
+    // ========================  DELETE UPLOADED MEMORY  ========================
+    window.deleteUploadedMemory = async function(id) {
       event.stopPropagation();
-      uploadedMemories = uploadedMemories.filter(mem => mem.id !== id);
-      saveUploadedMemories();
+      const mem = uploadedMemories.find(m => m.id === id);
+      if (!mem) return;
+
+      // Try to delete from Supabase Storage
+      if (mem.storagePath) {
+        try {
+          const supabase = await getSupabaseClient();
+          const { error } = await supabase.storage.from(STORAGE_BUCKET).remove([mem.storagePath]);
+          if (error) console.warn('Storage delete error (maybe already removed):', error);
+        } catch (e) {
+          console.warn('Supabase storage deletion failed:', e);
+        }
+      }
+
+      // Remove from local state
+      uploadedMemories = uploadedMemories.filter(m => m.id !== id);
+      saveUploadedMemoriesToLocal();
       displayUploadedMemories();
       showToast("Memory deleted 💔");
-    }
+    };
 
-    // Show toast message
-    function showToast(message) {
-      const toast = document.getElementById('toast');
-      toast.textContent = message;
-      toast.style.display = 'block';
-      setTimeout(() => {
-        toast.style.display = 'none';
-      }, 2000);
-    }
-
-    // Convert file to base64
-    function fileToBase64(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.readAsDataURL(file);
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = error => reject(error);
-      });
-    }
-
-    // Upload memory function
-    window.uploadMemory = async function() {
-      const fileInput = document.getElementById('uploadPic');
-      const captionInput = document.getElementById('caption');
-      const file = fileInput.files[0];
-      const caption = captionInput.value.trim();
-      
-      if (!file) {
-        showToast("Please select a picture first! 📸");
-        return;
-      }
-      
-      if (!file.type.startsWith('image/')) {
-        showToast("Please select an image file! 🖼️");
-        return;
-      }
-      
-      if (file.size > 5 * 1024 * 1024) {
-        showToast("Image is too large! Please choose under 5MB 💖");
-        return;
-      }
-      
-      const uploadBtn = event.target;
-      const originalText = uploadBtn.innerHTML;
-      uploadBtn.innerHTML = 'Uploading... 🌸';
-      uploadBtn.disabled = true;
-      
+    // ========================  LOCAL STORAGE (fallback / caching)  ========================
+    function saveUploadedMemoriesToLocal() {
       try {
-        const base64Image = await fileToBase64(file);
-        const newMemory = {
-          id: Date.now().toString() + '_' + Math.random().toString(36).substr(2, 6),
-          url: base64Image,
-          caption: caption || '✨ Our beautiful memory ✨',
-          createdAt: Date.now()
-        };
-        
-        uploadedMemories.unshift(newMemory); // Add to beginning
-        saveUploadedMemories();
-        displayUploadedMemories();
-        
-        // Clear inputs
-        fileInput.value = '';
-        captionInput.value = '';
-        
-        showToast("Memory uploaded successfully! 💖");
-      } catch (err) {
-        console.error('Upload error:', err);
-        showToast("Upload failed. Please try again! 😢");
-      } finally {
-        uploadBtn.innerHTML = originalText;
-        uploadBtn.disabled = false;
+        localStorage.setItem('uploadedMemories', JSON.stringify(uploadedMemories));
+      } catch (e) {
+        console.warn('Local storage full? Could not save uploads cache.', e);
       }
     }
 
-    // LIGHTBOX FUNCTIONALITY
-    let currentImageIndex = 0;
-    
+    function loadUploadedMemoriesFromLocal() {
+      const saved = localStorage.getItem('uploadedMemories');
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            uploadedMemories = parsed.filter(m => m.url && !m.url.startsWith('data:image'));
+          }
+        } catch (e) {
+          uploadedMemories = [];
+        }
+      }
+      displayUploadedMemories();
+    }
+
+    // ========================  SUPABASE MULTI‑UPLOAD  ========================
+    async function uploadMultipleFiles(files, caption) {
+      if (!files.length) return;
+      const supabase = await getSupabaseClient();
+
+      // Show progress
+      addPicturesBtn.disabled = true;
+      addPicturesBtn.innerHTML = `<span class="spinner"></span> Uploading ${files.length} picture(s)...`;
+
+      let successCount = 0;
+      let failCount = 0;
+      const newMemories = [];
+
+      for (const file of files) {
+        if (!file.type.startsWith('image/')) {
+          failCount++;
+          continue;
+        }
+        // Size limit (10MB)
+        if (file.size > 10 * 1024 * 1024) {
+          showToast(`"${file.name}" is too large (max 10MB) ⚠️`, 3000);
+          failCount++;
+          continue;
+        }
+
+        try {
+          // Create a unique file path
+          const fileExt = file.name.split('.').pop() || 'jpg';
+          const fileName = `${Date.now()}_${Math.random().toString(36).substr(2, 8)}.${fileExt}`;
+          const filePath = `uploads/${fileName}`;
+
+          // Upload to Supabase Storage
+          const { error: uploadError } = await supabase.storage
+            .from(STORAGE_BUCKET)
+            .upload(filePath, file, { cacheControl: '3600', upsert: false });
+
+          if (uploadError) throw uploadError;
+
+          // Get public URL
+          const { data: urlData } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
+          const publicUrl = urlData.publicUrl;
+
+          // Build memory object
+          const finalCaption = caption.trim() || '✨ Our beautiful memory ✨';
+          const newMemory = {
+            id: Date.now().toString() + '_' + Math.random().toString(36).substr(2, 8),
+            url: publicUrl,
+            caption: finalCaption,
+            storagePath: filePath,      // needed for deletion
+            createdAt: Date.now()
+          };
+
+          newMemories.push(newMemory);
+          successCount++;
+        } catch (err) {
+          console.error('Upload failed for file:', file.name, err);
+          failCount++;
+        }
+      }
+
+      // Add new memories to state (newest first)
+      if (newMemories.length > 0) {
+        uploadedMemories = [...newMemories, ...uploadedMemories];
+        saveUploadedMemoriesToLocal();
+        displayUploadedMemories();
+      }
+
+      // Restore button
+      addPicturesBtn.disabled = false;
+      addPicturesBtn.innerHTML = '➕ Add Pictures';
+
+      // Show summary toast
+      if (successCount > 0 && failCount === 0) {
+        showToast(`✅ ${successCount} picture(s) uploaded to Supabase! 💕`);
+      } else if (successCount > 0) {
+        showToast(`✅ ${successCount} uploaded, ❌ ${failCount} failed.`, 3500);
+      } else {
+        showToast(`❌ Upload failed. Check bucket name or permissions.`, 3500);
+      }
+    }
+
+    // ========================  LIGHTBOX  ========================
     function openLightbox(index) {
       if (!allMemories.length) return;
       currentImageIndex = index;
@@ -430,81 +534,78 @@
       const lightbox = document.getElementById('lightbox');
       const lightboxImg = document.getElementById('lightbox-img');
       const lightboxCaption = document.getElementById('lightbox-caption');
-      
+
       lightboxImg.src = memory.url;
-      lightboxCaption.innerHTML = memory.caption + (memory.isOriginal ? '' : ' — Shosho 💕');
+      lightboxCaption.innerHTML = escapeHtml(memory.caption) + (memory.isOriginal ? '' : ' — Shosho 💕');
       lightbox.classList.add('active');
     }
-    
-    function closeLightbox() {
+
+    window.closeLightbox = function() {
       const lightbox = document.getElementById('lightbox');
       lightbox.classList.remove('active');
       document.getElementById('lightbox-img').src = '';
-    }
-    
-    function navigateLightbox(direction) {
+    };
+
+    window.navigateLightbox = function(direction) {
+      if (!allMemories.length) return;
       let newIndex = currentImageIndex + direction;
       if (newIndex < 0) newIndex = allMemories.length - 1;
       if (newIndex >= allMemories.length) newIndex = 0;
-      
+
       currentImageIndex = newIndex;
       const memory = allMemories[currentImageIndex];
       const lightboxImg = document.getElementById('lightbox-img');
       const lightboxCaption = document.getElementById('lightbox-caption');
-      
+
       lightboxImg.src = memory.url;
-      lightboxCaption.innerHTML = memory.caption + (memory.isOriginal ? '' : ' — Shosho 💕');
-    }
-    
-    // Attach click handlers to all images in the gallery
+      lightboxCaption.innerHTML = escapeHtml(memory.caption) + (memory.isOriginal ? '' : ' — Shosho 💕');
+    };
+
+    // ========================  ATTACH CLICK HANDLERS TO IMAGES  ========================
     function attachImageClickHandlers() {
-      const memories = document.querySelectorAll('#gallery .memory');
-      memories.forEach((memory, idx) => {
-        // Remove any existing listener to avoid duplicates
+      document.querySelectorAll('#gallery .memory').forEach(memory => {
         const img = memory.querySelector('img');
-        if (img) {
-          img.removeEventListener('click', handleImageClick);
-          img.addEventListener('click', (e) => {
-            e.stopPropagation();
-            // Find the index of this memory in allMemories
-            const imgSrc = img.src;
-            const caption = memory.querySelector('p').innerText;
-            const index = allMemories.findIndex(m => m.url === imgSrc || (m.caption === caption && m.url === imgSrc));
-            if (index !== -1) {
-              openLightbox(index);
-            } else {
-              // Fallback: rebuild array and try again
-              buildAllMemoriesArray();
-              const newIndex = allMemories.findIndex(m => m.url === imgSrc);
-              if (newIndex !== -1) openLightbox(newIndex);
-              else openLightbox(0);
-            }
-          });
-        }
+        if (!img) return;
+
+        // Remove old listener by cloning (safer)
+        const newImg = img.cloneNode(true);
+        img.parentNode.replaceChild(newImg, img);
+
+        newImg.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const imgSrc = newImg.src;
+          const caption = memory.querySelector('p').innerText;
+
+          // Find index in allMemories
+          let index = allMemories.findIndex(m => m.url === imgSrc);
+          if (index === -1) {
+            index = allMemories.findIndex(m => m.caption === caption && m.url === imgSrc);
+          }
+          if (index === -1) {
+            buildAllMemoriesArray();
+            index = allMemories.findIndex(m => m.url === imgSrc);
+          }
+          if (index !== -1) {
+            openLightbox(index);
+          } else {
+            openLightbox(0);
+          }
+        });
       });
     }
-    
-    function handleImageClick(e) {
-      // This is handled by the inline event listener above
-    }
-    
-    // Close lightbox with Escape key
-    document.addEventListener('keydown', function(e) {
-      if (e.key === 'Escape' && document.getElementById('lightbox').classList.contains('active')) {
-        closeLightbox();
-      }
-    });
-    
-    // Add delete protection for original memories
+
+    // ========================  ADD DELETE PROTECTION FOR ORIGINALS  ========================
     function addDeleteProtection() {
-      const originalMemories = document.querySelectorAll('.memory:not(.uploaded-memory)');
-      originalMemories.forEach(mem => {
-        // Add a protected delete button that shows they're protected
+      document.querySelectorAll('.memory:not(.uploaded-memory)').forEach(mem => {
+        const oldBtn = mem.querySelector('.delete-btn');
+        if (oldBtn) oldBtn.remove();
+
         const protectBtn = document.createElement('button');
         protectBtn.className = 'delete-btn';
         protectBtn.innerHTML = '🔒';
-        protectBtn.style.background = '#ccc';
-        protectBtn.style.cursor = 'default';
+        protectBtn.style.background = '#aaa';
+        protectBtn.style.cursor = 'pointer';
+        protectBtn.title = 'Original memories are forever';
         protectBtn.onclick = (e) => {
           e.stopPropagation();
           showToast("✨ Original memories are forever! ✨");
@@ -512,15 +613,62 @@
         mem.appendChild(protectBtn);
       });
     }
-    
-    // Initialize
-    function init() {
-      loadUploadedMemories();
-      attachImageClickHandlers();
-      addDeleteProtection();
+
+    // ========================  EVENT BINDINGS  ========================
+    function initEvents() {
+      // When "Add Pictures" button clicked -> trigger hidden file input
+      addPicturesBtn.addEventListener('click', () => {
+        multiFileInput.click();
+      });
+
+      // When files selected -> upload them
+      multiFileInput.addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files);
+        if (files.length === 0) return;
+
+        const caption = captionInput.value.trim();
+        await uploadMultipleFiles(files, caption);
+
+        // Clear file input & caption input
+        multiFileInput.value = '';
+        captionInput.value = '';
+      });
+
+      // Keyboard: Escape closes lightbox
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && document.getElementById('lightbox').classList.contains('active')) {
+          closeLightbox();
+        }
+      });
     }
-    
-    // Run init when DOM is ready
+
+    // ========================  INIT  ========================
+    function init() {
+      // 1. Load any locally cached uploads
+      loadUploadedMemoriesFromLocal();
+
+      // 2. Attach click handlers
+      attachImageClickHandlers();
+
+      // 3. Add delete protection to originals
+      addDeleteProtection();
+
+      // 4. Setup events
+      initEvents();
+
+      // 5. Build all memories array once
+      buildAllMemoriesArray();
+
+      // Test connection to Supabase on load (optional)
+      getSupabaseClient().then(client => {
+        console.log('✅ Supabase client initialized with your credentials');
+      }).catch(err => {
+        console.error('❌ Supabase client error:', err);
+        showToast('⚠️ Could not connect to Supabase. Check credentials.', 4000);
+      });
+    }
+
+    // Run when DOM ready
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', init);
     } else {
@@ -528,4 +676,4 @@
     }
   </script>
 </body>
-  </html>
+</html>
